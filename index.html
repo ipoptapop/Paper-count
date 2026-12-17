@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#1f4e79">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>นับแผ่นจากความสูงกอง</title>
+<style>
+  :root{--pri:#1f4e79;--pri2:#2e75b6;--bg:#f3f5f8;--card:#fff;--txt:#1b1f24;--mut:#6b7280;--ok:#1b7f3b;--warn:#b45309;--bad:#b91c1c;--line:#dde2e8}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans Thai",Tahoma,sans-serif;background:var(--bg);color:var(--txt);font-size:16px;padding-bottom:72px}
+  header{background:var(--pri);color:#fff;padding:12px 16px;font-size:18px;font-weight:600;position:sticky;top:0;z-index:5}
+  header small{display:block;font-weight:400;font-size:12px;opacity:.8}
+  nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--line);z-index:5}
+  nav button{flex:1;border:0;background:none;padding:10px 4px 12px;font-size:14px;color:var(--mut);font-family:inherit}
+  nav button.on{color:var(--pri);font-weight:700;border-top:3px solid var(--pri)}
+  .tab{display:none;padding:12px}
+  .tab.on{display:block}
+  .card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+  h2{font-size:16px;margin:0 0 10px;color:var(--pri)}
+  label{display:block;font-size:13px;color:var(--mut);margin:8px 0 4px}
+  input,select,textarea{width:100%;font-size:17px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;font-family:inherit;color:var(--txt)}
+  input:focus,select:focus{outline:2px solid var(--pri2);border-color:transparent}
+  .row{display:flex;gap:8px}
+  .row>*{flex:1;min-width:0}
+  .btn{display:block;width:100%;padding:12px;border:0;border-radius:10px;background:var(--pri);color:#fff;font-size:16px;font-weight:600;margin-top:12px;font-family:inherit}
+  .btn.sec{background:#e8eef5;color:var(--pri)}
+  .btn.del{background:#fde8e8;color:var(--bad)}
+  .btn.sm{display:inline-block;width:auto;padding:6px 12px;font-size:14px;margin:0 6px 0 0}
+  .big{font-size:44px;font-weight:800;color:var(--pri);line-height:1.1}
+  .range{font-size:17px;margin-top:4px}
+  .hint{font-size:13px;color:var(--mut);margin-top:6px;line-height:1.45}
+  .warn{background:#fff7ed;border-left:4px solid var(--warn);padding:8px 10px;border-radius:6px;font-size:14px;margin-top:8px}
+  .good{background:#ecfdf3;border-left:4px solid var(--ok);padding:8px 10px;border-radius:6px;font-size:14px;margin-top:8px}
+  .pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:#e8eef5;color:var(--pri);margin-left:4px}
+  .pill.ok{background:#dcfce7;color:var(--ok)}
+  .pill.wn{background:#fef3c7;color:var(--warn)}
+  .item{border-bottom:1px solid var(--line);padding:10px 0}
+  .item:last-child{border-bottom:0}
+  .item b{font-size:16px}
+  .item .meta{font-size:13px;color:var(--mut);margin-top:2px}
+  details summary{font-weight:600;color:var(--pri);cursor:pointer;padding:4px 0}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+  .r{text-align:right}
+  .seg{display:flex;border:1px solid var(--pri);border-radius:10px;overflow:hidden;margin-top:4px}
+  .seg button{flex:1;border:0;padding:10px;background:#fff;color:var(--pri);font-size:15px;font-family:inherit}
+  .seg button.on{background:var(--pri);color:#fff;font-weight:600}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<header>นับแผ่นจากความสูงกอง<small>ใช้ออฟไลน์ได้ · ข้อมูลเก็บในเครื่องนี้เท่านั้น</small></header>
+
+<!-- ============ TAB 1: CALCULATE ============ -->
+<section class="tab on" id="t-calc">
+  <div class="card">
+    <h2>1. เลือกกระดาษ</h2>
+    <select id="cPaper"></select>
+    <div id="cPaperInfo" class="hint"></div>
+    <div id="cManualBox" class="hide">
+      <label>ความหนาต่อแผ่น (ไมครอน, µm)</label>
+      <input id="cManualCal" type="number" inputmode="decimal" placeholder="เช่น 350">
+    </div>
+    <div id="siteBox" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
+      <h2 style="margin-bottom:4px">วัดความหนาจากกองนี้</h2>
+      <div class="hint">หยิบแผ่นจากบนกอง นับตามจำนวนที่แนะนำ จัดขอบให้ตรง หนีบด้วยปากเวอร์เนียร์ห่างขอบราว 1–2 ซม. ไม่ตรงรอยพับ/รอยยับ ปิดปากเบาๆ ไม่บีบแรง วัด 3 จุดคนละตำแหน่ง ถ้าเว้นว่าง แอปจะใช้ค่าในคลังแทน</div>
+      <div class="seg"><button id="tVern" class="on">เวอร์เนียร์</button><button id="tTape">ตลับเมตร</button></div>
+      <div class="good" id="sRec"></div>
+      <label>จำนวนแผ่นที่นับ</label>
+      <input id="sN" type="number" inputmode="numeric" placeholder="เช่น 10">
+      <label>ความหนาทั้งปึก (มม.) วัด 3 จุด กรอกเท่าที่วัด</label>
+      <div class="row">
+        <input id="sT1" type="number" inputmode="decimal" placeholder="จุด 1">
+        <input id="sT2" type="number" inputmode="decimal" placeholder="จุด 2">
+        <input id="sT3" type="number" inputmode="decimal" placeholder="จุด 3">
+      </div>
+      <div class="hint" id="sHint"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. วิธีนับ</h2>
+    <div class="seg"><button id="mH" class="on">วัดความสูง</button><button id="mW">ชั่งน้ำหนัก</button></div>
+
+    <div id="boxH">
+      <label>ความสูงที่วัดได้ (มม.) วัด 4 มุม กรอกเท่าที่วัดได้</label>
+      <div class="row">
+        <input id="h1" type="number" inputmode="decimal" placeholder="มุม 1">
+        <input id="h2" type="number" inputmode="decimal" placeholder="มุม 2">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input id="h3" type="number" inputmode="decimal" placeholder="มุม 3">
+        <input id="h4" type="number" inputmode="decimal" placeholder="มุม 4">
+      </div>
+      <label>หักความสูงพาเลท/แผ่นรอง/ไม้ปิดบน (มม.) ถ้าวัดจากพื้น</label>
+      <input id="hBase" type="number" inputmode="decimal" placeholder="0 ถ้าวัดเฉพาะกองกระดาษ">
+      <div class="hint">วัดที่ขอบกองให้ตั้งฉาก ไม่วัดตรงมุมที่กระดาษโก่ง/ม้วน ถ้ามีไม้ปิดบนให้วัดถึงใต้ไม้</div>
+    </div>
+
+    <div id="boxW" class="hide">
+      <div class="row">
+        <div><label>น้ำหนักรวม (กก.)</label><input id="wGross" type="number" inputmode="decimal"></div>
+        <div><label>หักพาเลท/แผ่นรอง (กก.)</label><input id="wTare" type="number" inputmode="decimal" placeholder="0"></div>
+      </div>
+      <div class="row">
+        <div><label>ขนาดแผ่น กว้าง (มม.)</label><input id="wW" type="number" inputmode="decimal"></div>
+        <div><label>ยาว (มม.)</label><input id="wL" type="number" inputmode="decimal"></div>
+      </div>
+      <div class="hint">ใช้แกรม (gsm) ของกระดาษที่เลือก น้ำหนักหมึก/เคลือบทำให้นับได้เกินจริงเล็กน้อย</div>
+    </div>
+
+    <button class="btn" id="btnCalc">คำนวณ</button>
+  </div>
+
+  <div class="card hide" id="resCard">
+    <h2>ผลลัพธ์</h2>
+    <div class="big" id="rMain">–</div>
+    <div class="range" id="rRange"></div>
+    <div class="hint" id="rDetail"></div>
+    <div id="rWarn"></div>
+    <label>เลข Job / CSK / หมายเหตุ (สำหรับบันทึก)</label>
+    <input id="rNote" placeholder="เช่น CSK26-01234 พาเลท 2/3">
+    <button class="btn sec" id="btnSave">บันทึกผลนี้ลงประวัติ</button>
+  </div>
+</section>
+
+<!-- ============ TAB 2: PAPER LIBRARY ============ -->
+<section class="tab" id="t-lib">
+  <div class="card">
+    <h2 id="fTitle">เพิ่มกระดาษ</h2>
+    <input type="hidden" id="fId">
+    <div class="row">
+      <div><label>ยี่ห้อ</label><input id="fBrand" placeholder="เช่น ยี่ห้อ A"></div>
+      <div><label>ชนิด</label><input id="fType" placeholder="เช่น Art card, Duplex"></div>
+    </div>
+    <div class="row">
+      <div><label>แกรม (gsm)</label><input id="fGsm" type="number" inputmode="decimal"></div>
+      <div><label>ความหนาตามสเปก (µm)</label><input id="fCal" type="number" inputmode="decimal" placeholder="จาก TDS/COA"></div>
+    </div>
+    <div class="row">
+      <div><label>ขนาดแผ่นปกติ กว้าง (มม.)</label><input id="fW" type="number" inputmode="decimal"></div>
+      <div><label>ยาว (มม.)</label><input id="fL" type="number" inputmode="decimal"></div>
+    </div>
+
+    <details id="calibBox" style="margin-top:12px">
+      <summary>วัดเทียบจริง (ใช้เป็นค่าสำรองเมื่อไม่ได้วัดหน้างาน)</summary>
+      <div class="hint">นับกระดาษชนิดนี้ให้ได้จำนวนแน่นอน จัดขอบให้ตรง แล้ววัดความหนาทั้งปึก เวอร์เนียร์: 10–20 แผ่น · ตลับเมตร: 200 แผ่นขึ้นไป</div>
+      <label>เครื่องมือที่ใช้</label>
+      <select id="fTool"><option value="vern">เวอร์เนียร์</option><option value="tape">ตลับเมตร</option></select>
+      <div class="row">
+        <div><label>จำนวนแผ่นที่นับ</label><input id="fCn" type="number" inputmode="numeric" placeholder="เช่น 200"></div>
+        <div><label>ความสูงที่วัดได้ (มม.)</label><input id="fCh" type="number" inputmode="decimal"></div>
+      </div>
+      <div class="hint" id="fCalcHint"></div>
+    </details>
+
+    <label>หมายเหตุ</label>
+    <input id="fNote" placeholder="เช่น ล็อตไหน / พิมพ์แล้วหรือยัง / เคลือบ">
+    <button class="btn" id="btnPSave">บันทึกกระดาษ</button>
+    <button class="btn sec hide" id="btnPCancel">ยกเลิกการแก้ไข</button>
+  </div>
+
+  <div class="card">
+    <h2>คลังกระดาษ (<span id="libCount">0</span>)</h2>
+    <input id="libSearch" placeholder="ค้นหา ยี่ห้อ / ชนิด / แกรม">
+    <div id="libList"></div>
+  </div>
+</section>
+
+<!-- ============ TAB 3: HISTORY / SETTINGS ============ -->
+<section class="tab" id="t-his">
+  <div class="card">
+    <h2>ประวัติการนับ</h2>
+    <div id="hisList" class="hint">ยังไม่มี</div>
+    <button class="btn sec" id="btnCsv">คัดลอกประวัติเป็นตาราง (วางใน Excel ได้)</button>
+    <button class="btn del" id="btnHisClear">ล้างประวัติทั้งหมด</button>
+  </div>
+
+  <div class="card">
+    <h2>ค่าความคลาดเคลื่อนที่ใช้คำนวณช่วง</h2>
+    <label>ความหนาตามสเปก คลาดได้ ± (%)</label>
+    <input id="sTolNom" type="number" inputmode="decimal">
+    <label>กองจริงต่างจากที่วัดเทียบ ± (%) (อากาศ/การกดทับ/ล็อตต่าง)</label>
+    <input id="sTolCal" type="number" inputmode="decimal">
+    <label>อ่านค่าความสูง คลาดได้ ± (มม.) ต่อครั้ง</label>
+    <input id="sReadErr" type="number" inputmode="decimal">
+    <label>ตลับเมตร อ่านคลาดได้ ± (มม.) (วัดปึกหน้างาน)</label>
+    <input id="sTapeErr" type="number" inputmode="decimal">
+    <label>เวอร์เนียร์/ไมโครมิเตอร์ อ่านคลาดได้ ± (มม.) (วัดปึกหน้างาน)</label>
+    <input id="sToolErr" type="number" inputmode="decimal">
+    <label>แกรมคลาดได้ ± (%) (วิธีชั่ง)</label>
+    <input id="sTolGsm" type="number" inputmode="decimal">
+    <label>ตาชั่งคลาดได้ ± (กก.)</label>
+    <input id="sScaleErr" type="number" inputmode="decimal">
+    <button class="btn" id="btnSSave">บันทึกค่า</button>
+    <div class="hint">ค่าเริ่มต้นเป็นค่าประมาณทั่วไปของงานกระดาษแผ่น ควรปรับตามผลวัดเทียบจริงของโรงงาน</div>
+  </div>
+
+  <div class="card">
+    <h2>สำรอง / ย้ายข้อมูล</h2>
+    <div class="hint">ข้อมูลอยู่ในเบราว์เซอร์ของเครื่องนี้ ถ้าล้างข้อมูลเบราว์เซอร์จะหาย ควรสำรองเป็นระยะ หรือใช้ส่งคลังกระดาษให้น้องในทีม</div>
+    <button class="btn sec" id="btnExport">คัดลอกข้อมูลสำรอง (ข้อความ)</button>
+    <label>วางข้อมูลสำรองเพื่อนำเข้า</label>
+    <textarea id="impText" rows="3"></textarea>
+    <button class="btn sec" id="btnImport">นำเข้า (รวมกับของเดิม)</button>
+  </div>
+</section>
+
+<nav>
+  <button data-t="t-calc" class="on">คำนวณ</button>
+  <button data-t="t-lib">คลังกระดาษ</button>
+  <button data-t="t-his">ประวัติ/ตั้งค่า</button>
+</nav>
+
+<script>
+"use strict";
+const KEY = "paperCountApp.v1";
+const DEF_SET = {tolNom:6, tolCal:2, readErr:2, tolGsm:4, scaleErr:1, toolErr:0.05, tapeErr:1};
+let DB = load();
+
+function load(){
+  try{
+    const d = JSON.parse(localStorage.getItem(KEY)) || {};
+    return {papers:d.papers||[], history:d.history||[], settings:Object.assign({},DEF_SET,d.settings||{}), last:d.last||{}};
+  }catch(e){ return {papers:[],history:[],settings:Object.assign({},DEF_SET),last:{}}; }
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(DB)); }
+const $ = id => document.getElementById(id);
+const num = v => { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; };
+const fmt = (n,d=0) => n.toLocaleString("th-TH",{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function toast(m){ alert(m); }
+
+/* ---------- core math (pure functions) ---------- */
+// thickness per sheet in mm + relative uncertainty (fraction) + source label
+function sheetThickness(p, S){
+  if(p.calN>0 && p.calH>0){
+    const t = p.calH / p.calN;
+    const uRead = toolErrOf(p.calTool||"tape", S) / p.calH;   // reading error on calibration stack
+    const u = Math.sqrt(uRead*uRead + (S.tolCal/100)**2);
+    return {t, u, src:"วัดเทียบ "+fmt(p.calN)+" แผ่น"+(p.calTool==="vern"?" (เวอร์เนียร์)":" (ตลับเมตร)")};
+  }
+  if(p.cal>0) return {t:p.cal/1000, u:S.tolNom/100, src:"ความหนาตามสเปก"};
+  return null;
+}
+// on-site sample from the same pallet: n sheets measured with a vernier/micrometer
+const TARGET_READ = 0.015;   // aim: reading error on the sample ≤ 1.5%
+function toolErrOf(tool, S){ return tool==="vern" ? S.toolErr : S.tapeErr; }
+// minimum sheets to count so reading error ≤ TARGET_READ, given expected thickness t (mm)
+function recommendCount(t, tool, S){
+  const n = Math.ceil(toolErrOf(tool,S) / (TARGET_READ * t) / 10) * 10;
+  return Math.max(10, n);
+}
+function siteThickness(n, readings, S, tool){
+  const hs = (Array.isArray(readings)?readings:[readings]).filter(x=>x!==null && x>0);
+  if(!(n>0) || !hs.length) return null;
+  const h = hs.reduce((a,b)=>a+b,0)/hs.length;
+  const t = h / n, uRead = toolErrOf(tool||"vern", S) / Math.sqrt(hs.length) / h;
+  const spreadS = hs.length>1 ? (Math.max(...hs)-Math.min(...hs))/h : 0;
+  // loose sample vs compressed stack (air/pressure) still differs ~tolCal; single/few sheets miss air gaps entirely
+  const uStack = n < 10 ? Math.max(3, S.tolCal) / 100 : S.tolCal / 100;
+  return {t, u:Math.sqrt(uRead*uRead + uStack*uStack), src:"วัดหน้างาน "+fmt(n)+" แผ่น ("+(tool==="vern"?"เวอร์เนียร์":"ตลับเมตร")+")", site:true, few:n<10, uRead, k:hs.length, spreadS};
+}
+function countByHeight(heights, base, th, S){
+  const hs = heights.filter(h=>h!==null && h>0);
+  if(!hs.length) return {err:"กรอกความสูงอย่างน้อย 1 มุม"};
+  const avg = hs.reduce((a,b)=>a+b,0)/hs.length;
+  const net = avg - (base||0);
+  if(net<=0) return {err:"ความสูงสุทธิ ≤ 0 ตรวจค่าที่หักพาเลท"};
+  const spread = hs.length>1 ? (Math.max(...hs)-Math.min(...hs))/avg : 0;
+  const uRead = (S.readErr/Math.sqrt(hs.length)) / net;
+  const u = Math.sqrt(th.u*th.u + uRead*uRead);
+  const n = net / th.t;
+  return {n, lo:n*(1-u), hi:n*(1+u), u, net, avg, spread, k:hs.length};
+}
+function countByWeight(gross, tare, gsm, w, l, S){
+  if(!(gross>0)) return {err:"กรอกน้ำหนักรวม"};
+  if(!(gsm>0)) return {err:"กระดาษนี้ยังไม่มีแกรม"};
+  if(!(w>0 && l>0)) return {err:"กรอกขนาดแผ่น"};
+  const net = gross - (tare||0);
+  if(net<=0) return {err:"น้ำหนักสุทธิ ≤ 0"};
+  const gPerSheet = gsm * (w/1000) * (l/1000);
+  const n = net*1000 / gPerSheet;
+  const u = Math.sqrt((S.tolGsm/100)**2 + (S.scaleErr/net)**2);
+  return {n, lo:n*(1-u), hi:n*(1+u), u, net, gPerSheet};
+}
+
+/* ---------- tabs ---------- */
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.id===b.dataset.t));
+  if(b.dataset.t==="t-calc") fillPaperSelect();
+  if(b.dataset.t==="t-his") renderHistory();
+  window.scrollTo(0,0);
+});
+
+/* ---------- calc tab ---------- */
+let mode = "H", lastRes = null;
+$("mH").onclick=()=>setMode("H"); $("mW").onclick=()=>setMode("W");
+function setMode(m){ mode=m; $("mH").classList.toggle("on",m==="H"); $("mW").classList.toggle("on",m==="W");
+  $("boxH").classList.toggle("hide",m!=="H"); $("boxW").classList.toggle("hide",m!=="W"); $("resCard").classList.add("hide"); }
+
+function paperLabel(p){ return [p.brand,p.type,p.gsm?p.gsm+" แกรม":""].filter(Boolean).join(" · "); }
+function sortedPapers(){ return DB.papers.slice().sort((a,b)=>paperLabel(a).localeCompare(paperLabel(b),"th")); }
+function fillPaperSelect(){
+  const sel=$("cPaper"), keep = sel.value || DB.last.paperId || "";
+  sel.innerHTML = '<option value="">— เลือกกระดาษ —</option>' +
+    sortedPapers().map(p=>`<option value="${p.id}">${esc(paperLabel(p))}${p.calN?" ✓":""}</option>`).join("") +
+    '<option value="__manual">กรอกความหนาเอง (ไม่อยู่ในคลัง)</option>';
+  sel.value = [...sel.options].some(o=>o.value===keep) ? keep : "";
+  onPaperChange();
+}
+$("cPaper").onchange = onPaperChange;
+function onPaperChange(){
+  const v=$("cPaper").value, info=$("cPaperInfo");
+  $("cManualBox").classList.toggle("hide", v!=="__manual");
+  $("resCard").classList.add("hide"); ["sN","sT1","sT2","sT3"].forEach(i=>$(i).value=""); $("sN").dataset.auto="1"; siteHint();
+  if(!v){ info.innerHTML = DB.papers.length? "" : "ยังไม่มีกระดาษในคลัง ไปที่แท็บ <b>คลังกระดาษ</b> เพื่อเพิ่ม หรือเลือก “กรอกความหนาเอง”"; return; }
+  if(v==="__manual"){ info.textContent="ใช้ความคลาดเคลื่อนแบบความหนาตามสเปก"; return; }
+  const p = DB.papers.find(x=>x.id===v); const th = sheetThickness(p, DB.settings);
+  info.innerHTML = th ? `ใช้ ${fmt(th.t*1000,1)} µm/แผ่น (${th.src}) · ≈ ${fmt(1/th.t,2)} แผ่น/มม.` : '<span style="color:#b91c1c">กระดาษนี้ยังไม่มีความหนา ไปแก้ในคลัง</span>';
+  if(p && p.w && !$("wW").value){ $("wW").value=p.w; $("wL").value=p.l||""; }
+}
+if(DB.last.base!=null) $("hBase").value = DB.last.base;
+
+$("btnCalc").onclick = ()=>{
+  const S=DB.settings, v=$("cPaper").value;
+  let p=null;
+  if(v==="__manual"){ const c=num($("cManualCal").value); if(!(c>0)) return toast("กรอกความหนาต่อแผ่น"); p={cal:c, brand:"กรอกเอง", type:"", gsm:null}; }
+  else { p=DB.papers.find(x=>x.id===v); if(!p) return toast("เลือกกระดาษก่อน"); }
+  let r, method;
+  if(mode==="H"){
+    const th=siteThickness(num($("sN").value), siteReadings(), S, siteTool) || sheetThickness(p,S);
+    if(!th) return toast("กระดาษนี้ยังไม่มีความหนา");
+    const base=num($("hBase").value)||0;
+    r=countByHeight(["h1","h2","h3","h4"].map(i=>num($(i).value)), base, th, S);
+    if(r.err) return toast(r.err);
+    r.th=th; method="H"; DB.last.base=base;
+  } else {
+    r=countByWeight(num($("wGross").value), num($("wTare").value), p.gsm, num($("wW").value), num($("wL").value), S);
+    if(r.err) return toast(r.err);
+    method="W";
+  }
+  if(v!=="__manual") DB.last.paperId=v; save();
+  lastRes={r, method, p, paperId:v};
+  showResult();
+};
+function round10(n){ return Math.round(n/10)*10; }
+function showResult(){
+  const {r,method,p}=lastRes, w=[];
+  $("resCard").classList.remove("hide");
+  $("rMain").textContent = "≈ "+fmt(Math.round(r.n))+" แผ่น";
+  $("rRange").innerHTML = `ช่วงที่น่าจะเป็น <b>${fmt(round10(r.lo))} – ${fmt(round10(r.hi))}</b> แผ่น (±${fmt(r.u*100,1)}%)`;
+  if(method==="H"){
+    $("rDetail").innerHTML = `สูงเฉลี่ย ${fmt(r.avg,1)} มม. จาก ${r.k} จุด · สุทธิ ${fmt(r.net,1)} มม. · ${fmt(r.th.t*1000,1)} µm/แผ่น (${r.th.src})`;
+    if(r.k<2) w.push("วัดจุดเดียว ถ้ากองเอียงหรือโก่งจะพลาดได้ แนะนำวัดอย่างน้อย 2–4 มุม");
+    if(r.spread>0.03) w.push(`ความสูงแต่ละมุมต่างกัน ${fmt(r.spread*100,1)}% กองอาจเอียง/กระดาษโก่ง/มีกองย่อยไม่เท่ากัน ผลอาจคลาดเกินช่วงที่แสดง`);
+    if(r.th.site && r.th.uRead>0.03) w.push(`ปึกที่วัดเทียบบางเกินไปสำหรับ${siteTool==="vern"?"เวอร์เนียร์":"ตลับเมตร"} อ่านคลาดได้ถึง ±${fmt(r.th.uRead*100,1)}% ควรนับอย่างน้อย ${fmt(recommendCount(r.th.t,siteTool,DB.settings))} แผ่น`);
+    if(r.th.few) w.push("วัดน้อยกว่า 10 แผ่น ไม่รวมช่องอากาศระหว่างแผ่น มักได้จำนวนเกินจริง 1–3% แนะนำนับ 20–50 แผ่น");
+    if(r.th.site){ const lib=sheetThickness(p,DB.settings); if(lib){ const d=(r.th.t-lib.t)/lib.t*100; if(Math.abs(d)>3) w.push(`ค่าวัดหน้างานต่างจากค่าในคลัง ${(d>0?"+":"")}${fmt(d,1)}% (กระดาษล็อตนี้/สภาพหลังพิมพ์ต่างจากเดิม) ถ้าคำนวณด้วยค่าในคลังจะได้ ≈ ${fmt(Math.round(r.net/lib.t))} แผ่น`); } }
+    if(r.th.src==="ความหนาตามสเปก") w.push("ยังใช้ความหนาตามสเปก ช่วงกว้าง ±"+fmt(r.u*100,1)+"% ถ้านับเทียบ 100–500 แผ่นจะแคบลงเหลือราว ±2–3%");
+  } else {
+    $("rDetail").innerHTML = `น้ำหนักสุทธิ ${fmt(r.net,2)} กก. · ${fmt(r.gPerSheet,2)} ก./แผ่น (${p.gsm} แกรม)`;
+    w.push("ถ้าพิมพ์/เคลือบแล้ว น้ำหนักหมึกและเคลือบทำให้ได้จำนวนเกินจริงเล็กน้อย กระดาษชื้นก็หนักขึ้น");
+  }
+  $("rWarn").innerHTML = w.map(x=>`<div class="warn">${x}</div>`).join("") ||
+    '<div class="good">ข้อมูลครบ ผลอยู่ในช่วงที่แสดง</div>';
+  $("resCard").scrollIntoView({behavior:"smooth"});
+}
+$("btnSave").onclick = ()=>{
+  if(!lastRes) return;
+  const {r,method,p}=lastRes;
+  DB.history.unshift({id:uid(), at:new Date().toISOString(), note:$("rNote").value.trim(),
+    paper:paperLabel(p), method: method==="H"?"ความสูง":"น้ำหนัก",
+    input: method==="H"? fmt(r.net,1)+" มม." : fmt(r.net,2)+" กก.",
+    n:Math.round(r.n), lo:round10(r.lo), hi:round10(r.hi)});
+  save(); $("rNote").value=""; toast("บันทึกแล้ว");
+};
+
+/* ---------- library tab ---------- */
+const F = ["fId","fBrand","fType","fGsm","fCal","fW","fL","fCn","fCh","fNote"];
+function clearForm(){ F.forEach(i=>$(i).value=""); $("fTool").value="vern"; $("fTitle").textContent="เพิ่มกระดาษ"; $("btnPCancel").classList.add("hide"); $("calibBox").open=false; calHint(); }
+function calHint(){
+  const n=num($("fCn").value), h=num($("fCh").value), c=num($("fCal").value), el=$("fCalcHint");
+  if(!(n>0 && h>0)){ el.textContent=""; return; }
+  const t=h/n*1000; let s=`= ${fmt(t,1)} µm/แผ่น · ${fmt(n/h,2)} แผ่น/มม.`;
+  if(c>0) s+=` · ต่างจากสเปก ${(t>=c?"+":"")}${fmt((t-c)/c*100,1)}%`;
+  const ur=toolErrOf($("fTool").value,DB.settings)/h;
+  s+=` · อ่านคลาด ±${fmt(ur*100,1)}%`;
+  if(ur>0.015) s+=` · ปึกบางเกินไปสำหรับเครื่องมือนี้ ควรนับอย่างน้อย ${fmt(recommendCount(h/n,$("fTool").value,DB.settings))} แผ่น`;
+  el.textContent=s;
+}
+["fCn","fCh","fCal"].forEach(i=>$(i).oninput=calHint); $("fTool").onchange=calHint;
+$("btnPCancel").onclick=clearForm;
+$("btnPSave").onclick=()=>{
+  const p={id:$("fId").value||uid(), brand:$("fBrand").value.trim(), type:$("fType").value.trim(),
+    gsm:num($("fGsm").value), cal:num($("fCal").value), w:num($("fW").value), l:num($("fL").value),
+    calN:num($("fCn").value), calH:num($("fCh").value), note:$("fNote").value.trim(), upd:new Date().toISOString()};
+  if(!p.brand && !p.type) return toast("กรอกยี่ห้อหรือชนิดอย่างน้อย 1 ช่อง");
+  if(!(p.cal>0) && !(p.calN>0 && p.calH>0)) return toast("ต้องมีความหนาตามสเปก หรือผลวัดเทียบ อย่างน้อย 1 อย่าง");
+  if((p.calN>0)!==(p.calH>0)) return toast("วัดเทียบต้องกรอกทั้งจำนวนแผ่นและความสูง");
+  if(p.calN>0){ p.calDate=new Date().toISOString().slice(0,10); p.calTool=$("fTool").value; }
+  const i=DB.papers.findIndex(x=>x.id===p.id);
+  if(i>=0){ if(p.calN===DB.papers[i].calN && p.calH===DB.papers[i].calH && p.calTool===DB.papers[i].calTool) p.calDate=DB.papers[i].calDate; DB.papers[i]=p; } else DB.papers.push(p);
+  save(); clearForm(); renderLib(); toast("บันทึกแล้ว");
+};
+$("libSearch").oninput=renderLib;
+function renderLib(){
+  const q=$("libSearch").value.trim().toLowerCase();
+  const list=sortedPapers().filter(p=>!q || (paperLabel(p)+" "+(p.note||"")).toLowerCase().includes(q));
+  $("libCount").textContent=DB.papers.length;
+  $("libList").innerHTML = list.length? list.map(p=>{
+    const th=sheetThickness(p,DB.settings);
+    const tag = p.calN? `<span class="pill ok">วัดเทียบแล้ว ${p.calDate||""}</span>` : `<span class="pill wn">ใช้สเปก</span>`;
+    return `<div class="item"><b>${esc(paperLabel(p))}</b>${tag}
+      <div class="meta">${th?fmt(th.t*1000,1)+" µm/แผ่น · "+fmt(1/th.t,2)+" แผ่น/มม.":""}${p.cal?" · สเปก "+p.cal+" µm":""}${p.w?" · "+p.w+"×"+(p.l||"?")+" มม.":""}</div>
+      ${p.note?`<div class="meta">${esc(p.note)}</div>`:""}
+      <div style="margin-top:6px"><button class="btn sec sm" data-e="${p.id}">แก้ไข/วัดเทียบ</button><button class="btn del sm" data-d="${p.id}">ลบ</button></div></div>`;
+  }).join("") : '<div class="hint">ไม่มีรายการ</div>';
+  $("libList").querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>editPaper(b.dataset.e));
+  $("libList").querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{
+    const p=DB.papers.find(x=>x.id===b.dataset.d);
+    if(confirm("ลบ "+paperLabel(p)+" ?")){ DB.papers=DB.papers.filter(x=>x.id!==p.id); save(); renderLib(); }
+  });
+}
+function editPaper(id){
+  const p=DB.papers.find(x=>x.id===id); if(!p) return;
+  $("fTool").value = p.calTool || (p.calN? "tape" : "vern");
+  const m={fId:p.id,fBrand:p.brand,fType:p.type,fGsm:p.gsm,fCal:p.cal,fW:p.w,fL:p.l,fCn:p.calN,fCh:p.calH,fNote:p.note};
+  F.forEach(i=>$(i).value = m[i]??"");
+  $("fTitle").textContent="แก้ไขกระดาษ"; $("btnPCancel").classList.remove("hide"); $("calibBox").open=true; calHint();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+let siteTool = DB.last.siteTool || "vern";
+function setTool(t){ siteTool=t; DB.last.siteTool=t; save(); $("tTape").classList.toggle("on",t==="tape"); $("tVern").classList.toggle("on",t==="vern"); siteHint(); }
+$("tTape").onclick=()=>setTool("tape"); $("tVern").onclick=()=>setTool("vern");
+function siteHint(){
+  const S=DB.settings, v=$("cPaper").value;
+  let t=null;
+  if(v==="__manual") t=(num($("cManualCal").value)||0)/1000;
+  else { const p=DB.papers.find(x=>x.id===v); const th=p&&sheetThickness(p,S); if(th) t=th.t; }
+  const known = t>0; if(!known) t=0.35;
+  const n=recommendCount(t, siteTool, S);
+  // pre-fill the sheet count with the recommendation (10 for vernier on normal board) until the user types their own
+  if(!$("sN").value || $("sN").dataset.auto==="1"){ $("sN").value=n; $("sN").dataset.auto="1"; }
+  $("sRec").innerHTML = `ควรนับอย่างน้อย <b>${fmt(n)} แผ่น</b> (ปึกสูงราว ${fmt(n*t,0)} มม.) ด้วย${siteTool==="vern"?"เวอร์เนียร์":"ตลับเมตร"} อ่านคลาด ±${toolErrOf(siteTool,S)} มม.` + (known?"":" · คิดจากกระดาษหนา 350 µm เพราะยังไม่ได้เลือกกระดาษ");
+  const th=siteThickness(num($("sN").value), siteReadings(), S, siteTool);
+  $("sHint").innerHTML = th ? `เฉลี่ย ${fmt(th.t*1000,1)} µm/แผ่น จาก ${th.k} จุด · ช่วงคลาดของค่านี้ ±${fmt(th.u*100,1)}%` +
+    (th.spreadS>0.05 ? `<div class="warn">3 จุดต่างกัน ${fmt(th.spreadS*100,0)}% ตรวจว่าแผ่นซ้อนตรง ไม่มีเศษกระดาษ/รอยพับ แล้ววัดใหม่</div>` : "") : "";
+}
+$("cManualCal").addEventListener("input",siteHint);
+function siteReadings(){ return ["sT1","sT2","sT3"].map(i=>num($(i).value)); }
+$("sN").addEventListener("input",()=>{ $("sN").dataset.auto="0"; });
+["sN","sT1","sT2","sT3"].forEach(i=>$(i).addEventListener("input",()=>{siteHint(); $("resCard").classList.add("hide");}));
+
+/* ---------- history & settings ---------- */
+function renderHistory(){
+  const h=DB.history;
+  if(!h.length){ $("hisList").innerHTML="ยังไม่มี"; }
+  else {
+    const tot=h.reduce((a,x)=>a+x.n,0);
+    $("hisList").innerHTML = `<table><tr><th>วันที่/งาน</th><th class="r">แผ่น</th><th></th></tr>` +
+      h.map(x=>`<tr><td>${new Date(x.at).toLocaleString("th-TH",{dateStyle:"short",timeStyle:"short"})}<br><b>${esc(x.note||"-")}</b><br><span class="hint">${esc(x.paper)} · ${x.method} ${x.input}</span></td>
+        <td class="r"><b>${fmt(x.n)}</b><br><span class="hint">${fmt(x.lo)}–${fmt(x.hi)}</span></td>
+        <td class="r"><button class="btn del sm" data-h="${x.id}">ลบ</button></td></tr>`).join("") +
+      `<tr><td><b>รวม ${h.length} รายการ</b></td><td class="r"><b>${fmt(tot)}</b></td><td></td></tr></table>`;
+    $("hisList").querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{ if(confirm("ลบรายการนี้?")){ DB.history=DB.history.filter(x=>x.id!==b.dataset.h); save(); renderHistory(); }});
+  }
+}
+async function copyText(t, okMsg){
+  try{ await navigator.clipboard.writeText(t); toast(okMsg); }
+  catch(e){ $("impText").value=t; $("impText").select(); toast("คัดลอกอัตโนมัติไม่ได้ ข้อความอยู่ในช่องนำเข้าด้านล่าง ให้กดค้างแล้วคัดลอกเอง"); }
+}
+$("btnCsv").onclick=()=>{
+  const rows=[["วันที่","งาน/หมายเหตุ","กระดาษ","วิธี","ค่าที่วัด","จำนวนแผ่น","ต่ำสุด","สูงสุด"]]
+    .concat(DB.history.map(x=>[new Date(x.at).toLocaleString("th-TH"),x.note,x.paper,x.method,x.input,x.n,x.lo,x.hi]));
+  copyText(rows.map(r=>r.map(c=>String(c??"").replace(/\t|\n/g," ")).join("\t")).join("\n"),"คัดลอกแล้ว วางใน Excel ได้เลย");
+};
+$("btnHisClear").onclick=()=>{ if(confirm("ล้างประวัติทั้งหมด? กู้คืนไม่ได้")){ DB.history=[]; save(); renderHistory(); }};
+const SMAP={sTapeErr:"tapeErr",sToolErr:"toolErr",sTolNom:"tolNom",sTolCal:"tolCal",sReadErr:"readErr",sTolGsm:"tolGsm",sScaleErr:"scaleErr"};
+function fillSettings(){ for(const k in SMAP) $(k).value=DB.settings[SMAP[k]]; }
+$("btnSSave").onclick=()=>{ for(const k in SMAP){ const v=num($(k).value); if(v!==null && v>=0) DB.settings[SMAP[k]]=v; } save(); fillSettings(); toast("บันทึกค่าแล้ว"); };
+$("btnExport").onclick=()=>copyText(JSON.stringify({app:"paperCount",v:1,papers:DB.papers,settings:DB.settings,history:DB.history}),"คัดลอกข้อมูลสำรองแล้ว ส่งเก็บไว้ในแชทตัวเองได้");
+$("btnImport").onclick=()=>{
+  let d; try{ d=JSON.parse($("impText").value); }catch(e){ return toast("ข้อความไม่ถูกต้อง"); }
+  if(d.app!=="paperCount") return toast("ไม่ใช่ข้อมูลของแอปนี้");
+  let a=0;
+  (d.papers||[]).forEach(p=>{ const i=DB.papers.findIndex(x=>x.id===p.id); if(i>=0) DB.papers[i]=p; else {DB.papers.push(p); a++;} });
+  (d.history||[]).forEach(h=>{ if(!DB.history.some(x=>x.id===h.id)) DB.history.push(h); });
+  DB.history.sort((x,y)=>y.at.localeCompare(x.at));
+  save(); renderLib(); fillPaperSelect(); $("impText").value=""; toast("นำเข้าแล้ว กระดาษใหม่ "+a+" รายการ");
+};
+
+if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js");
+fillSettings(); renderLib(); fillPaperSelect(); setTool(siteTool);
+if(typeof module!=="undefined") module.exports={recommendCount,siteThickness,sheetThickness,countByHeight,countByWeight};
+</script>
+</body>
+</html>
